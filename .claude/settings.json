@@ -1,0 +1,33 @@
+{
+  "model": "opusplan",
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./coverage/**)",
+      "Read(./.wrangler/**)",
+      "Read(./OrizontRSS-main/**)",
+      "Read(./**/*.tsbuildinfo)",
+      "Read(./.env*)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/*.keystore)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/pre-commit-check.mjs"],
+            "onFailure": "block",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

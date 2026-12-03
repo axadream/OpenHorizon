@@ -24,7 +24,12 @@ dist-ssr
 *.sw?
 
 # OpenHorizon local/build artifacts
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/commands/
+.claude/commands/*
+!.claude/commands/resume-work.md
+!.claude/commands/cheat.md
 *.local
 .env
 .env.*
