@@ -43,8 +43,12 @@ describe('ensureList and watch lists', () => {
 
   it('lists only watch lists, oldest first', async () => {
     await ensureList('saved');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1000);
     const first = await ensureList('watch');
+    vi.setSystemTime(2000);
     const second = await createWatchList('Weekend');
+    vi.useRealTimers();
     const lists = await queryWatchLists();
     expect(lists.map((l) => l.id)).toEqual([first.id, second.id]);
     expect(lists[1]?.title).toBe('Weekend');
