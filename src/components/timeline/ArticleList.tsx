@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Article, Feed } from '@/db/schema';
 import { Button } from '@/components/ui/Button';
 import { toggleFavorite, toggleReadLater, toggleRead } from '@/features/articles/articleActions';
@@ -15,11 +15,12 @@ import { setTimelineIds } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { toast } from '@/lib/toast';
 import { ArticleRow } from './ArticleRow';
+import { rowAnchor, rowButton, rowDomId, TIMELINE_LIST_ID } from './timelineDom';
 
 export interface ArticleListProps {
   articles: readonly Article[];
   feedMap: ReadonlyMap<string, Feed>;
-  /** View name, used for the listbox label. */
+  /** View name, used for the list label. */
   label: string;
   density: 'comfortable' | 'compact';
   layout: LayoutMode;
@@ -57,40 +58,90 @@ const onSwipeFavorite = (id: string) =>
 const onOpenActions = (id: string, point: GesturePoint) =>
   useUiStore.getState().openDialog('articleActions', { articleId: id, x: point.x, y: point.y });
 
-/** Opens the action sheet for a row from the keyboard, anchored to the row's start edge. */
-function openActionsForRow(id: string): void {
-  const rect = document.getElementById(`article-${id}`)?.getBoundingClientRect();
-  onOpenActions(id, rect ? { x: rect.left + 24, y: rect.top + rect.height / 2 } : { x: 0, y: 0 });
-}
+/** A removed row's focus is restored after the action sheet has closed and tried its own return. */
+const REFOCUS_DELAY_MS = 150;
 
 /**
- * Listbox of timeline rows (DESIGN §6.4, WAI-ARIA listbox). One tab stop; the "active" row is
- * exposed via aria-activedescendant and moved with ArrowUp/ArrowDown/Home/End. Enter or Space
- * selects it. Also publishes the ordered ids to the store for the keyboard hook.
+ * List of timeline rows (DESIGN §6.4): a plain list with one primary button per article, so touch
+ * screen readers can walk it. The keyboard has one Tab stop (roving tabindex on the "active" row);
+ * ArrowUp/ArrowDown/Home/End move focus, Enter and Space are the button's own click. Also publishes
+ * the ordered ids to the store for the keyboard hook.
  */
 export function ArticleList({ articles, feedMap, label, density, layout, selectedId, recentCutoff, canLoadMore }: ArticleListProps) {
   const ids = useMemo(() => articles.map((a) => a.id), [articles]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(selectedId);
   const locale = useLocale();
   const rtl = useIsRtl();
+  const listRef = useRef<HTMLUListElement>(null);
+  /** The row that last had focus and its position, to recover when it is removed. */
+  const focused = useRef<{ id: string; index: number } | null>(null);
+  const idsRef = useRef(ids);
 
   useEffect(() => {
+    idsRef.current = ids;
     setTimelineIds(ids);
   }, [ids]);
 
-  // Active row: the arrow-key position if it is still in the list, else the selection, else the first row.
-  const activeInList = activeId !== null && ids.includes(activeId);
-  const selectedInList = selectedId !== null && ids.includes(selectedId);
-  const active = activeInList ? activeId : selectedInList ? selectedId : (ids[0] ?? null);
+  // A moved selection becomes the active row (state derived during render).
+  const [seenSelected, setSeenSelected] = useState(selectedId);
+  if (seenSelected !== selectedId) {
+    setSeenSelected(selectedId);
+    if (selectedId !== null) setActiveId(selectedId);
+  }
+
+  // Active row: the last focused or selected one if still listed, else the selection, else the first row.
+  const active = [activeId, selectedId].find((id) => id !== null && ids.includes(id)) ?? ids[0] ?? null;
+
+  // The selection moved (J/K): focus follows if it is in the list.
+  useEffect(() => {
+    if (selectedId === null) return;
+    const list = listRef.current;
+    const el = document.activeElement;
+    if (!list || !el || !list.contains(el)) return;
+    if (el.closest('li')?.id !== rowDomId(selectedId)) rowButton(selectedId)?.focus();
+  }, [selectedId]);
+
+  // A press outside the list (not in the action sheet or menu) means the user left it: nothing to recover.
+  useEffect(() => {
+    const forget = (e: Event) => {
+      const inside = `#${TIMELINE_LIST_ID}, dialog, [role="menu"]`;
+      if (!(e.target as Element).closest(inside)) focused.current = null;
+    };
+    document.addEventListener('pointerdown', forget, true);
+    return () => document.removeEventListener('pointerdown', forget, true);
+  }, []);
+
+  // The focused row was removed (delete, filter): focus its neighbour instead of leaving it on body.
+  useEffect(() => {
+    const last = focused.current;
+    if (!last) return;
+    const index = ids.indexOf(last.id);
+    if (index >= 0) {
+      last.index = index;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      focused.current = null;
+      const next = ids[Math.min(last.index, ids.length - 1)];
+      if (next !== undefined && document.activeElement === document.body) rowButton(next)?.focus();
+    }, REFOCUS_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [ids]);
 
   const onRowSelect = useCallback((id: string) => {
     setActiveId(id);
     select(id);
   }, []);
 
+  const onFocusRow = useCallback((id: string) => {
+    focused.current = { id, index: idsRef.current.indexOf(id) };
+    setActiveId(id);
+  }, []);
+
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
-    if (ids.length === 0) return;
-    const index = active === null ? -1 : ids.indexOf(active);
+    const rowId = (e.target as HTMLElement).closest('li')?.id;
+    const index = ids.findIndex((id) => rowDomId(id) === rowId);
+    if (index < 0) return;
     let next: number;
     switch (e.key) {
       case 'ArrowDown':
@@ -105,41 +156,32 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
       case 'End':
         next = ids.length - 1;
         break;
-      case 'Enter':
-      case ' ':
-        if (active !== null) {
-          e.preventDefault();
-          onRowSelect(active);
-        }
-        return;
       case 'ContextMenu':
       case 'F10':
-        // The Menu key and Shift+F10 open the same sheet a long press does. Focus stays on the listbox.
+        // The Menu key and Shift+F10 open the same sheet a long press does.
         if (e.key === 'F10' && !e.shiftKey) return;
-        if (active !== null) {
-          e.preventDefault();
-          openActionsForRow(active);
-        }
+        e.preventDefault();
+        onOpenActions(ids[index], rowAnchor(ids[index]));
         return;
       default:
         return;
     }
     e.preventDefault();
-    const nextId = ids[next];
-    setActiveId(nextId);
-    document.getElementById(`article-${nextId}`)?.scrollIntoView({ block: 'nearest' });
+    const button = rowButton(ids[next]);
+    button?.focus();
+    button?.scrollIntoView?.({ block: 'nearest' });
   };
 
   return (
     <>
       <ul
-        id="timeline-listbox"
-        role="listbox"
+        ref={listRef}
+        id={TIMELINE_LIST_ID}
+        // Explicit: Safari drops list semantics from a list without list styles.
+        role="list"
         aria-label={t('timeline.articlesLabel', { title: label })}
-        aria-activedescendant={active !== null ? `article-${active}` : undefined}
-        tabIndex={0}
         onKeyDown={onKeyDown}
-        className="focus-ring min-h-full"
+        className="min-h-full"
       >
         {articles.map((article, index) => {
           const feed = feedMap.get(article.feedId);
@@ -150,6 +192,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
               feedTitle={feed?.title ?? t('common.unknownFeed')}
               feedFaviconUrl={feed?.faviconUrl}
               selected={article.id === selectedId}
+              tabbable={article.id === active}
               index={index}
               layout={layout}
               density={density}
@@ -157,6 +200,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
               rtl={rtl}
               locale={locale}
               onSelect={onRowSelect}
+              onFocusRow={onFocusRow}
               onToggleFavorite={onToggleFavorite}
               onToggleReadLater={onToggleReadLater}
               onToggleRead={onToggleRead}

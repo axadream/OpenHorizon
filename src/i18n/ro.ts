@@ -199,6 +199,7 @@ export const ro: Messages<typeof en> = {
 
   // ---- articles ----
   'article.unreadSuffix': ', necitit',
+  'article.actionFor': '{action}: {title}',
   'article.rowLabel': '{title}. {feed}, {date}',
   'article.favorite': 'Favorit',
   'article.unfavorite': 'Scoate din favorite',

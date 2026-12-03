@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type UIEvent } from 'react';
 import { BookOpen, Bookmark, Share2 } from 'lucide-react';
+import { TIMELINE_LIST_ID } from '@/components/timeline/timelineDom';
 import { FeedAvatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -83,7 +84,7 @@ export function ReaderPane({ className, 'data-state': dataState, inert }: Reader
   }, [articleId]);
 
   // New article: scroll to top and move focus to the heading for screen readers. Desktop keeps
-  // focus where it is when it sits in the timeline listbox, so J/K navigation keeps working.
+  // focus where it is when it sits in the timeline list, so J/K navigation keeps working.
   useEffect(() => {
     if (!articleId) return;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -92,9 +93,9 @@ export function ReaderPane({ className, 'data-state': dataState, inert }: Reader
     const heading = headingRef.current;
     if (!heading) return;
     const active = document.activeElement;
-    const inListbox = active instanceof HTMLElement && active.closest('[role="listbox"]') !== null;
+    const inList = active instanceof HTMLElement && active.closest(`#${TIMELINE_LIST_ID}`) !== null;
     const mobile = window.matchMedia('(max-width: 767.98px)').matches;
-    if (mobile || !inListbox) heading.focus({ preventScroll: true });
+    if (mobile || !inList) heading.focus({ preventScroll: true });
   }, [articleId]);
 
   // Auto mark-read: keyed on the article id only, so flipping read state by hand afterwards

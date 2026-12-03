@@ -597,14 +597,14 @@ On < 1024px widths the header overflows: filter chips remain, sort+mark-all move
 
 Sub-header (optional, 28px, `text-xs text-text-muted px-3 flex items-center`): "{count} articles · {unread} unread · updated {timeAgo(lastSyncAt)}". Hidden while list empty. When offline (`navigator.onLine===false`): `WifiOff` 14px + "Offline — showing cached articles".
 
-Body: `<ul role="listbox" aria-label="{view name} articles" aria-activedescendant={selectedArticleId ? `article-${id}` : undefined} tabIndex={0}>` with `ArticleRow`s separated by `hairline-b` (border on `li`). Virtualization: not required for v1 (page size 100 with "Load more" `Button steel` at the end; see ARCHITECTURE §4.4). Use `content-visibility: auto; contain-intrinsic-size: auto 84px` on `li` for cheap rendering.
+Body: `<ul id="timeline-list" role="list" aria-label="{view name} articles">` (the explicit role keeps list semantics in Safari) with `ArticleRow`s separated by `hairline-b` (border on `li`). Virtualization: not required for v1 (page size 100 with "Load more" `Button steel` at the end; see ARCHITECTURE §4.4). Use `content-visibility: auto; contain-intrinsic-size: auto 84px` on `li` for cheap rendering.
 
 States:
 - Loading (first live query result undefined): 8× `Skeleton` rows.
 - Empty: `EmptyState` variants: no feeds (`Rss`, "No feeds yet", "Add your first feed" → opens AddFeedDialog); no unread (`CheckCheck`, "You're all caught up"); no favorites (`Star`); no read later (`Bookmark`); no results in feed (`Inbox`, "Nothing here yet", "Refresh" action).
 - Syncing: header icon spinning; a 2px indeterminate progress bar under the header (`bg-accent` segment 30% width sliding, `animate-[shimmer]`) — `role="progressbar" aria-label="Syncing feeds" aria-valuetext="{done} of {total}"`.
 
-Keyboard (listbox focused): ↑/↓ or J/K move `aria-activedescendant` + select (selection = open in reader on desktop; on mobile Enter opens). Home/End. Enter/Space → open (mobile: `mobilePane='reader'`). Selected row scrolls into view (`scrollIntoView({block:'nearest'})`).
+Keyboard: roving tabindex, so only the active row's buttons are in the Tab order. ↑/↓/Home/End (focus in the list) move focus between rows; J/K select the next/previous article and focus follows. Enter/Space are the row button's native click → select and open (mobile: `mobilePane='reader'`). If the focused row is removed, focus moves to its neighbour. The selected row scrolls into view (`scrollIntoView({block:'nearest'})`).
 
 Auto-mark-read: when an article is selected (desktop) or opened (mobile), mark read after it has been the selection for 800ms (so rapid J/K skimming does not mark everything). Timer lives in `ReaderPane` effect.
 
@@ -635,7 +635,7 @@ Compact: min-h 56px, no snippet, no thumbnail, title `line-clamp-1`, line1 and t
 
 Recipe: `group relative cursor-pointer select-none transition-[background-color,transform] hover:bg-card-hover/60 active:scale-[0.995]`; selected: `bg-accent-soft shadow-[inset_2px_0_0_var(--color-accent)]` (left accent bar), title `text-text`. Thumbnail gets `ring-1 ring-border`.
 
-ARIA: `<li id={`article-${article.id}`} role="option" aria-selected={selected} aria-label={`${title}. ${feedTitle}, ${timeAgoFull}${isRead?'':' , unread'}`} tabIndex={-1}>`. Quick-action buttons are `tabIndex={-1}` inside the option (keyboard users use M/L/F shortcuts; the shortcuts are listed in the Settings → Keyboard section and in the reader toolbar tooltips). Clicking a quick action calls `e.stopPropagation()`. `<time dateTime={iso} title={fullDate}>`.
+ARIA: `<li id={`article-${article.id}`}>` without a role, holding sibling buttons. The primary `<button data-row-main aria-current={selected}>` wraps the row content and is named `${title}. ${feedTitle}, ${fullDate}${isRead?'':', unread'}`. Every action button is named with the title (`Favorite: {title}`), including "Actions for {title}", which is visually hidden until focused and opens the action sheet (delete, share, mark read without a gesture). `<time dateTime={iso} title={fullDate}>`.
 
 Time-ago format (`src/lib/time.ts`): `now`, `{n}m`, `{n}h`, `{n}d`, then `MMM d` (same year), else `MMM d, yyyy`. Full form for `title`/aria: `Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'})`.
 
@@ -681,7 +681,7 @@ Behavior:
 - Sanitized HTML computed with `useMemo(() => sanitizeHtml(article.contentRaw, article.link), [article.id])` (see ARCHITECTURE §6.4). Links inside content open in a new tab (enforced by sanitizer).
 - Scroll to top on article change; restore nothing.
 - Auto-mark-read after 800ms (see 6.4).
-- Focus management: on article change (desktop) focus stays in the timeline listbox; on mobile open, focus moves to the toolbar Back button; `<article>` has `tabIndex={-1}` so `→` (switch pane focus) can focus it.
+- Focus management: on article change (desktop) focus stays in the timeline list; on mobile open, focus moves to the toolbar Back button; `<article>` has `tabIndex={-1}` so `→` (switch pane focus) can focus it.
 - Image click → open image URL in new tab (no lightbox in v1).
 
 ARIA: `<section aria-label="Reader">` wrapper (region) containing `<article aria-labelledby="reader-title">`. Toolbar `role="toolbar" aria-label="Article actions"` with ←/→ arrow key roving among its buttons (standard toolbar pattern). `aria-pressed` on Star/Bookmark. Live announcement on mark-read toggle via the toast live region (polite, no visible toast: use `announce()` helper → sr-only live region).
@@ -871,7 +871,7 @@ Brand share icons (X, WhatsApp, Telegram, Reddit, LinkedIn, Facebook) are **not*
 
 ### 8.2 Lists and roving focus
 
-- Timeline: `role="listbox"` + `role="option"` with `aria-selected`, container `tabIndex=0`, `aria-activedescendant` (single tab stop; arrows move). This matches the "selection opens article" model.
+- Timeline: a list with one primary button per article (`aria-current` marks the selected one) and sibling action buttons; roving tabindex gives one Tab stop. No listbox: touch screen readers cannot move through `aria-activedescendant`, and an option cannot hold buttons.
 - Nav: `<ul>` lists of buttons with a roving `tabIndex` (one tab stop for the whole nav tree), `aria-current="page"` on the selected view/feed; folders `aria-expanded`.
 - Reader toolbar: `role="toolbar"` with roving arrow keys.
 - Hook `useRovingFocus(ref, selector, { orientation, loop })` in `src/hooks/useRovingFocus.ts` implements the pattern once.
@@ -914,9 +914,9 @@ Global (ignored when focus is in `input`, `textarea`, `select`, `[contenteditabl
 | `?` | Open the keyboard shortcuts panel (Settings → App → Shortcuts) |
 | `1`–`4` | Smart views: All / Unread / Favorites / Read Later |
 | `Esc` | Close dialog/popover/menu → exit fullscreen → (mobile) go back a pane → clear search |
-| `Home` / `End` | First / last article (when listbox focused) |
+| `Home` / `End` | First / last article (when focus is in the timeline list) |
 
-Within `role="listbox"`, `role="toolbar"`, menus and nav tree, arrow keys are handled locally by the roving-focus hook and **not** by the global handler (global handler checks `event.defaultPrevented` first).
+Within the timeline list, `role="toolbar"`, menus and nav tree, arrow keys are handled locally and **not** by the global handler (global handler checks `event.defaultPrevented` first).
 
 ### 8.5 Testing checklist (per component PR)
 

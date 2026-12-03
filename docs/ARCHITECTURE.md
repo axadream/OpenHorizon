@@ -702,7 +702,7 @@ handler(e) {
   if (isEditable(e.target) || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
   const s = useUIStore.getState();
   switch (e.key) {                                                  // use e.key, compare case-insensitively for letters; shift variants checked via e.shiftKey
-    case 'j': case 'ArrowDown': if (listboxHasFocus()) return; moveSelection(+1); break;   // when listbox is focused, ArticleList handles arrows itself; J/K are global
+    case 'j': case 'ArrowDown': moveSelection(+1); break;   // focus in the timeline list: ArticleList handles arrows and preventDefaults; J/K are global
     ...
   }
   e.preventDefault();
@@ -763,7 +763,7 @@ AC: 3-pane grid at ≥1024 with 260/380/flex, collapsible to 64 rail (persisted)
 
 **Batch 6 — Timeline**
 Files: `src/components/timeline/{TimelinePane,TimelineHeader,ArticleRow,ArticleList}.tsx`, `src/hooks/useNow.ts`.
-AC: list renders from live queries with skeletons/empty states per DESIGN §6.4; filter chips, sort menu, mark-all-read (confirm >20, Undo), refresh (spinner + progress bar); `role="listbox"` with `aria-activedescendant`, arrows/Home/End/Enter; quick actions on hover/focus-within and always on touch; new items fade-up staggered; recently fetched unread dots pulse; compact density honored; "Load more" after 100; 500 rows scroll at 60 fps on a mid-range laptop (DevTools performance check).
+AC: list renders from live queries with skeletons/empty states per DESIGN §6.4; filter chips, sort menu, mark-all-read (confirm >20, Undo), refresh (spinner + progress bar); a list with one named button per article, roving tabindex, arrows/Home/End/Enter; quick actions on hover/focus-within and always on touch; new items fade-up staggered; recently fetched unread dots pulse; compact density honored; "Load more" after 100; 500 rows scroll at 60 fps on a mid-range laptop (DevTools performance check).
 
 **Batch 7 — Reader**
 Files: `src/components/reader/{ReaderPane,ReaderToolbar,ReaderContent,ReaderPrefsPopover}.tsx`, `src/features/sharing/{share,shareTargets}.ts`, `src/components/sharing/{ShareSheet,brandIcons}.tsx`.
@@ -797,9 +797,9 @@ AC: axe DevTools shows zero serious/critical issues on all three panes and every
 | `@xmldom/xmldom` in the SW, native DOMParser in page | `fast-xml-parser` (different API → two parsers), regex parsing, SW delegating to page only | One parser code path; xmldom is DOM-compatible for the subset we use; only loaded in the SW bundle. Fallback A documented if the dependency is refused. |
 | Native `<dialog>` for modals | headless UI libs | Zero deps, built-in focus trap/Esc/top-layer; styled fully with tokens. |
 | Direct fetch before proxies | Proxy-first | Preserves `ETag` conditional requests and avoids third-party rate limits for CORS-enabled feeds. |
-| `role="listbox"` for the timeline | `list` + `aria-current` | Selection semantics (↑/↓ selects and opens) map exactly to listbox; single tab stop. Nav uses `list` + `aria-current` because items are navigation targets. |
+| `list` of buttons + `aria-current` for the timeline | `role="listbox"` | Touch screen readers cannot move through `aria-activedescendant`, and an option cannot hold the action buttons. Roving tabindex keeps one Tab stop. |
 | Per-feed unique guid | Global unique guid | Same URL in two feeds must be two independent articles. |
-| No virtualization in v1 | react-window | 100-item pages + `content-visibility: auto` are enough; virtualization complicates `aria-activedescendant` and keyboard focus. Revisit if lists exceed ~1k. |
+| No virtualization in v1 | react-window | 100-item pages + `content-visibility: auto` are enough; virtualization complicates list semantics and keyboard focus. Revisit if lists exceed ~1k. |
 
 
 ## 15. Version 0.2 additions

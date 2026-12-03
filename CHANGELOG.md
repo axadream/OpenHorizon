@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
+### Changed
+
+- The article list was reworked for screen readers and is awaiting device testing (TalkBack and VoiceOver are untested). Each article is now one button named with its title, source, date and unread state, and its action buttons include the article title.
+- A new "Actions for" button on each article opens its action sheet without a swipe or long press.
+
 ## [0.3.0] - 2026-12-03
 
 ### Changed
@@ -92,7 +99,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Folders, OPML import and export, offline reading and notifications.
 - Metallic dark interface.
 
-[Unreleased]: https://github.com/axadream/OpenHorizon/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/axadream/OpenHorizon/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/axadream/OpenHorizon/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/axadream/OpenHorizon/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/axadream/OpenHorizon/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/axadream/OpenHorizon/compare/v0.1.0...v0.1.1
