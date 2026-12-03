@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { scheduleUpdateChecks } from '@/components/layout/updateChecks';
 import { toast } from '@/lib/toast';
-
-const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
 /**
  * Service worker lifecycle UI (registerType 'prompt'). Renders nothing itself:
@@ -16,11 +15,7 @@ export function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      // Check for a new build hourly while the app stays open.
-      window.setInterval(() => {
-        void registration.update();
-      }, UPDATE_CHECK_MS);
+      if (registration) scheduleUpdateChecks(registration);
     },
   });
 
