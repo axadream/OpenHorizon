@@ -101,6 +101,16 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
     if (el.closest('li')?.id !== rowDomId(selectedId)) rowButton(selectedId)?.focus();
   }, [selectedId]);
 
+  // A press outside the list (not in the action sheet or menu) means the user left it: nothing to recover.
+  useEffect(() => {
+    const forget = (e: Event) => {
+      const inside = `#${TIMELINE_LIST_ID}, dialog, [role="menu"]`;
+      if (!(e.target as Element).closest(inside)) focused.current = null;
+    };
+    document.addEventListener('pointerdown', forget, true);
+    return () => document.removeEventListener('pointerdown', forget, true);
+  }, []);
+
   // The focused row was removed (delete, filter): focus its neighbour instead of leaving it on body.
   useEffect(() => {
     const last = focused.current;

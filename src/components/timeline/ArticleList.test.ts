@@ -132,6 +132,18 @@ describe('ArticleList accessibility', () => {
     expect(document.activeElement).toBe(main()[2]);
   });
 
+  it('does not pull focus back after a press outside the list', () => {
+    vi.useFakeTimers();
+    focus(main()[1]);
+    act(() => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      main()[1].blur();
+    });
+    render([articles[0], articles[2]]);
+    act(() => void vi.runAllTimers());
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('keeps focus in the list when the focused row is removed', () => {
     vi.useFakeTimers();
     focus(main()[1]);

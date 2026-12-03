@@ -1,4 +1,4 @@
-import { memo, type MouseEvent } from 'react';
+import { memo } from 'react';
 import { Bookmark, Circle, CircleCheck, Ellipsis, Star, Trash2 } from 'lucide-react';
 import type { Article } from '@/db/schema';
 import { IconButton } from '@/components/ui/IconButton';
@@ -137,9 +137,6 @@ export const ArticleRow = memo(function ArticleRow({
     ? { icon: Trash2, label: t('article.delete'), className: 'bg-danger' }
     : { icon: Star, label: favorite ? t('article.unfavorite') : t('article.favorite'), className: 'bg-warning' };
 
-  // Clicks on the quick actions must not bubble to the row's select handler.
-  const stopClick = (e: MouseEvent) => e.stopPropagation();
-
   // A horizontal swipe ends in a click on some browsers; that click must not select the row.
   const onRowClick = () => {
     if (swipe.consumeClick()) return;
@@ -271,7 +268,6 @@ export const ArticleRow = memo(function ArticleRow({
 
         {/* Quick actions: hover/focus overlay on fine pointers; a static row under the text on touch. */}
         <div
-          onClick={stopClick}
           className={cn(
             'absolute end-2 top-2 flex gap-0.5 rounded-sm bg-panel/90 p-0.5 opacity-0 shadow-1',
             'transition-opacity duration-[var(--duration-instant)] ease-standard',
@@ -315,7 +311,7 @@ export const ArticleRow = memo(function ArticleRow({
             label={t('sheet.actionsFor', { title: article.title })}
             icon={Ellipsis}
             aria-haspopup="dialog"
-            className="not-focus:sr-only"
+            className="h-11 w-11 not-focus:sr-only"
             onClick={() => onOpenActions(id, rowAnchor(id))}
           />
         </div>
