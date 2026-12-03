@@ -1,4 +1,5 @@
 import { useEffect, type CSSProperties } from 'react';
+import { ACTIVE_ROW_SELECTOR } from '@/components/timeline/timelineDom';
 import { ReaderPane } from '@/components/reader/ReaderPane';
 import { TimelinePane } from '@/components/timeline/TimelinePane';
 import { ActivityBar } from '@/components/layout/ActivityBar';
@@ -122,7 +123,7 @@ export function AppShell() {
   // The slide-over takes focus when it opens, so the arrow keys work straight away.
   useEffect(() => {
     if (!reading || !overlayOpen) return;
-    const frame = window.setTimeout(() => document.querySelector<HTMLElement>('#timeline-list [data-row-main][tabindex="0"]')?.focus(), 0);
+    const frame = window.setTimeout(() => document.querySelector<HTMLElement>(ACTIVE_ROW_SELECTOR)?.focus(), 0);
     return () => window.clearTimeout(frame);
   }, [reading, overlayOpen]);
 

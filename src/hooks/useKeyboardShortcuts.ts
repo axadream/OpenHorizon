@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ACTIVE_ROW_SELECTOR } from '@/components/timeline/timelineDom';
 import { db } from '@/db/db';
 import {
   markAllRead,
@@ -159,7 +160,7 @@ function focusPane(pane: Pane): void {
   // Candidates in priority order: the roving item first, then any control in the pane.
   const candidates: Record<Pane, string[]> = {
     nav: ['#nav-pane [data-nav-item][tabindex="0"]', '#nav-pane [data-nav-item]'],
-    timeline: ['#timeline-list [data-row-main][tabindex="0"]', '[data-pane="timeline"] button:not([disabled])'],
+    timeline: [ACTIVE_ROW_SELECTOR, '[data-pane="timeline"] button:not([disabled])'],
     reader: ['#reader-article', '[data-pane="reader"] button:not([disabled])'],
   };
   for (const selector of candidates[pane]) {

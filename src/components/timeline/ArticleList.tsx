@@ -15,6 +15,7 @@ import { setTimelineIds } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { toast } from '@/lib/toast';
 import { ArticleRow } from './ArticleRow';
+import { rowAnchor, rowButton, rowDomId, TIMELINE_LIST_ID } from './timelineDom';
 
 export interface ArticleListProps {
   articles: readonly Article[];
@@ -57,19 +58,8 @@ const onSwipeFavorite = (id: string) =>
 const onOpenActions = (id: string, point: GesturePoint) =>
   useUiStore.getState().openDialog('articleActions', { articleId: id, x: point.x, y: point.y });
 
-/** The row's primary button. */
-function rowButton(id: string): HTMLElement | null {
-  return document.getElementById(`article-${id}`)?.querySelector<HTMLElement>('[data-row-main]') ?? null;
-}
-
 /** A removed row's focus is restored after the action sheet has closed and tried its own return. */
 const REFOCUS_DELAY_MS = 150;
-
-/** Opens the action sheet for a row from the keyboard, anchored to the row's start edge. */
-function openActionsForRow(id: string): void {
-  const rect = document.getElementById(`article-${id}`)?.getBoundingClientRect();
-  onOpenActions(id, rect ? { x: rect.left + 24, y: rect.top + rect.height / 2 } : { x: 0, y: 0 });
-}
 
 /**
  * List of timeline rows (DESIGN §6.4): a plain list with one primary button per article, so touch
@@ -79,14 +69,16 @@ function openActionsForRow(id: string): void {
  */
 export function ArticleList({ articles, feedMap, label, density, layout, selectedId, recentCutoff, canLoadMore }: ArticleListProps) {
   const ids = useMemo(() => articles.map((a) => a.id), [articles]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(selectedId);
   const locale = useLocale();
   const rtl = useIsRtl();
   const listRef = useRef<HTMLUListElement>(null);
   /** The row that last had focus and its position, to recover when it is removed. */
   const focused = useRef<{ id: string; index: number } | null>(null);
+  const idsRef = useRef(ids);
 
   useEffect(() => {
+    idsRef.current = ids;
     setTimelineIds(ids);
   }, [ids]);
 
@@ -98,9 +90,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
   }
 
   // Active row: the last focused or selected one if still listed, else the selection, else the first row.
-  const activeInList = activeId !== null && ids.includes(activeId);
-  const selectedInList = selectedId !== null && ids.includes(selectedId);
-  const active = activeInList ? activeId : selectedInList ? selectedId : (ids[0] ?? null);
+  const active = [activeId, selectedId].find((id) => id !== null && ids.includes(id)) ?? ids[0] ?? null;
 
   // The selection moved (J/K): focus follows if it is in the list.
   useEffect(() => {
@@ -108,7 +98,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
     const list = listRef.current;
     const el = document.activeElement;
     if (!list || !el || !list.contains(el)) return;
-    if (el.closest('li')?.id !== `article-${selectedId}`) rowButton(selectedId)?.focus();
+    if (el.closest('li')?.id !== rowDomId(selectedId)) rowButton(selectedId)?.focus();
   }, [selectedId]);
 
   // The focused row was removed (delete, filter): focus its neighbour instead of leaving it on body.
@@ -134,14 +124,13 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
   }, []);
 
   const onFocusRow = useCallback((id: string) => {
-    const rows = Array.from(listRef.current?.children ?? []);
-    focused.current = { id, index: rows.findIndex((row) => row.id === `article-${id}`) };
+    focused.current = { id, index: idsRef.current.indexOf(id) };
     setActiveId(id);
   }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
     const rowId = (e.target as HTMLElement).closest('li')?.id;
-    const index = ids.findIndex((id) => `article-${id}` === rowId);
+    const index = ids.findIndex((id) => rowDomId(id) === rowId);
     if (index < 0) return;
     let next: number;
     switch (e.key) {
@@ -162,7 +151,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
         // The Menu key and Shift+F10 open the same sheet a long press does.
         if (e.key === 'F10' && !e.shiftKey) return;
         e.preventDefault();
-        openActionsForRow(ids[index]);
+        onOpenActions(ids[index], rowAnchor(ids[index]));
         return;
       default:
         return;
@@ -177,7 +166,7 @@ export function ArticleList({ articles, feedMap, label, density, layout, selecte
     <>
       <ul
         ref={listRef}
-        id="timeline-list"
+        id={TIMELINE_LIST_ID}
         // Explicit: Safari drops list semantics from a list without list styles.
         role="list"
         aria-label={t('timeline.articlesLabel', { title: label })}

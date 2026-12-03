@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { cleanText } from '@/lib/text';
 import { formatFull } from '@/lib/time';
 import { FeedMeta, RowThumb, SwipeBackdrop, UnreadMarker, useThumbState } from './ArticleRowParts';
+import { rowAnchor, rowDomId } from './timelineDom';
 
 const STAGGER_MS = 18;
 const STAGGER_CAP = 10;
@@ -157,7 +158,7 @@ export const ArticleRow = memo(function ArticleRow({
 
   return (
     <li
-      id={`article-${id}`}
+      id={rowDomId(id)}
       data-selected={selected || undefined}
       data-layout={layout}
       onFocus={() => onFocusRow(id)}
@@ -315,10 +316,7 @@ export const ArticleRow = memo(function ArticleRow({
             icon={Ellipsis}
             aria-haspopup="dialog"
             className="not-focus:sr-only"
-            onClick={(e) => {
-              const rect = e.currentTarget.closest('li')!.getBoundingClientRect();
-              onOpenActions(id, { x: rect.left + 24, y: rect.top + rect.height / 2 });
-            }}
+            onClick={() => onOpenActions(id, rowAnchor(id))}
           />
         </div>
       </div>
