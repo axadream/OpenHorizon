@@ -52,7 +52,7 @@ const ORDER: readonly MobilePane[] = ['nav', 'timeline', 'reader'];
 const DIALOG_NAMES: readonly DialogName[] = ['addFeed', 'settings', 'share', 'articleActions'];
 /** Keys that belong to a control: Enter there must keep its native activation. */
 const INTERACTIVE =
-  'button, a[href], input, textarea, select, [role="button"], [role="menuitem"], [role="tab"], [role="radio"], [role="switch"], [role="slider"], [role="option"], [role="checkbox"]';
+  'button, a[href], input, textarea, select, [role="button"], [role="menuitem"], [role="tab"], [role="radio"], [role="switch"], [role="slider"], [role="checkbox"]';
 const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 function isMobileViewport(): boolean {
@@ -156,10 +156,10 @@ function paneOf(el: Element | null): Pane | null {
 
 /** Focus the main control of a pane. Inert panes (hidden in fullscreen) are skipped. */
 function focusPane(pane: Pane): void {
-  // Candidates in priority order: the roving item or listbox first, then any control in the pane.
+  // Candidates in priority order: the roving item first, then any control in the pane.
   const candidates: Record<Pane, string[]> = {
     nav: ['#nav-pane [data-nav-item][tabindex="0"]', '#nav-pane [data-nav-item]'],
-    timeline: ['#timeline-listbox', '[data-pane="timeline"] button:not([disabled])'],
+    timeline: ['#timeline-list [data-row-main][tabindex="0"]', '[data-pane="timeline"] button:not([disabled])'],
     reader: ['#reader-article', '[data-pane="reader"] button:not([disabled])'],
   };
   for (const selector of candidates[pane]) {

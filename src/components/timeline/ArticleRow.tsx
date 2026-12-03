@@ -1,5 +1,5 @@
 import { memo, type MouseEvent } from 'react';
-import { Bookmark, Circle, CircleCheck, Star, Trash2 } from 'lucide-react';
+import { Bookmark, Circle, CircleCheck, Ellipsis, Star, Trash2 } from 'lucide-react';
 import type { Article } from '@/db/schema';
 import { IconButton } from '@/components/ui/IconButton';
 import { useLongPress, type GesturePoint } from '@/hooks/useLongPress';
@@ -20,6 +20,8 @@ export interface ArticleRowProps {
   feedTitle: string;
   feedFaviconUrl?: string;
   selected: boolean;
+  /** The one row whose buttons are in the Tab order (roving tabindex). */
+  tabbable: boolean;
   /** Position in the list; drives the capped fade-up stagger. */
   index: number;
   /** Layout mode from the appearance settings. `reading` renders as `comfortable` (slide-over list). */
@@ -33,6 +35,8 @@ export interface ArticleRowProps {
   /** Active locale. Passed so memoised rows re-render when the language changes. */
   locale: Locale;
   onSelect(id: string): void;
+  /** Any control of the row received focus. */
+  onFocusRow(id: string): void;
   onToggleFavorite(id: string): void;
   onToggleReadLater(id: string): void;
   onToggleRead(id: string): void;
@@ -83,12 +87,14 @@ export const ArticleRow = memo(function ArticleRow({
   feedTitle,
   feedFaviconUrl,
   selected,
+  tabbable,
   index,
   layout,
   density,
   recentCutoff,
   rtl,
   onSelect,
+  onFocusRow,
   onToggleFavorite,
   onToggleReadLater,
   onToggleRead,
@@ -111,6 +117,9 @@ export const ArticleRow = memo(function ArticleRow({
     feed: feedTitle,
     date: formatFull(article.publishedAt),
   }) + (read ? '' : t('article.unreadSuffix'));
+  // Each action names its article, so it makes sense on its own in a screen reader.
+  const actionFor = (action: string) => t('article.actionFor', { action, title: article.title });
+  const tabIndex = tabbable ? 0 : -1;
   const delay = `${Math.min(index, STAGGER_CAP) * STAGGER_MS}ms`;
 
   // Swipe sides follow the writing direction: in RTL the drag towards the start edge favorites.
@@ -149,13 +158,9 @@ export const ArticleRow = memo(function ArticleRow({
   return (
     <li
       id={`article-${id}`}
-      role="option"
-      aria-selected={selected}
-      aria-label={label}
-      tabIndex={-1}
       data-selected={selected || undefined}
       data-layout={layout}
-      onClick={onRowClick}
+      onFocus={() => onFocusRow(id)}
       {...press}
       className={cn(
         'group relative hairline-b cursor-pointer select-none overflow-hidden',
@@ -196,9 +201,17 @@ export const ArticleRow = memo(function ArticleRow({
           )}
         />
 
-        <div
+        {/* The one primary control. Its content is read through `aria-label`. */}
+        <button
+          type="button"
+          data-row-main
+          aria-label={label}
+          aria-current={selected ? 'true' : undefined}
+          tabIndex={tabIndex}
+          onClick={onRowClick}
           className={cn(
-            'relative animate-fade-up grid grid-cols-[14px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-3',
+            'relative animate-fade-up grid w-full cursor-pointer grid-cols-[14px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-3 text-start',
+            'focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)] focus-visible:outline-none',
             singleLine && 'items-center',
             geo.box,
           )}
@@ -212,9 +225,9 @@ export const ArticleRow = memo(function ArticleRow({
             compact={compact || singleLine}
           />
 
-          <div className="min-w-0">
+          <span className="block min-w-0">
             {singleLine ? (
-              <div className="flex min-w-0 items-center gap-2">
+              <span className="flex min-w-0 items-center gap-2">
                 <span
                   dir="auto"
                   className={cn(
@@ -225,10 +238,10 @@ export const ArticleRow = memo(function ArticleRow({
                   {article.title}
                 </span>
                 <span className="flex max-w-[45%] shrink-0 items-center gap-1.5 text-xs text-text-muted">{meta}</span>
-              </div>
+              </span>
             ) : (
               <>
-                <div className="flex min-w-0 items-center gap-1.5 text-xs text-text-muted">{meta}</div>
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-text-muted">{meta}</span>
                 <span
                   dir="auto"
                   className={cn(
@@ -248,12 +261,12 @@ export const ArticleRow = memo(function ArticleRow({
                 ) : null}
               </>
             )}
-          </div>
+          </span>
 
           {thumb && article.thumbnailUrl ? (
             <RowThumb src={article.thumbnailUrl} size={thumb} onBroken={markThumbBroken} />
           ) : null}
-        </div>
+        </button>
 
         {/* Quick actions: hover/focus overlay on fine pointers; a static row under the text on touch. */}
         <div
@@ -268,8 +281,8 @@ export const ArticleRow = memo(function ArticleRow({
         >
           <IconButton
             size="sm"
-            tabIndex={-1}
-            label={favorite ? t('article.removeFavorite') : t('article.favorite')}
+            tabIndex={tabIndex}
+            label={actionFor(favorite ? t('article.removeFavorite') : t('article.favorite'))}
             icon={Star}
             active={favorite}
             pressed={favorite}
@@ -278,8 +291,8 @@ export const ArticleRow = memo(function ArticleRow({
           />
           <IconButton
             size="sm"
-            tabIndex={-1}
-            label={readLater ? t('article.removeReadLater') : t('article.readLater')}
+            tabIndex={tabIndex}
+            label={actionFor(readLater ? t('article.removeReadLater') : t('article.readLater'))}
             icon={Bookmark}
             active={readLater}
             pressed={readLater}
@@ -288,11 +301,24 @@ export const ArticleRow = memo(function ArticleRow({
           />
           <IconButton
             size="sm"
-            tabIndex={-1}
-            label={read ? t('article.markUnread') : t('article.markRead')}
+            tabIndex={tabIndex}
+            label={actionFor(read ? t('article.markUnread') : t('article.markRead'))}
             icon={read ? Circle : CircleCheck}
             className="pointer-coarse:hidden"
             onClick={() => onToggleRead(id)}
+          />
+          {/* Delete, share and the rest without a gesture. Visually hidden until focused. */}
+          <IconButton
+            size="sm"
+            tabIndex={tabIndex}
+            label={t('sheet.actionsFor', { title: article.title })}
+            icon={Ellipsis}
+            aria-haspopup="dialog"
+            className="not-focus:sr-only"
+            onClick={(e) => {
+              const rect = e.currentTarget.closest('li')!.getBoundingClientRect();
+              onOpenActions(id, { x: rect.left + 24, y: rect.top + rect.height / 2 });
+            }}
           />
         </div>
       </div>

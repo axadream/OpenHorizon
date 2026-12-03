@@ -122,7 +122,7 @@ export function AppShell() {
   // The slide-over takes focus when it opens, so the arrow keys work straight away.
   useEffect(() => {
     if (!reading || !overlayOpen) return;
-    const frame = window.setTimeout(() => document.getElementById('timeline-listbox')?.focus(), 0);
+    const frame = window.setTimeout(() => document.querySelector<HTMLElement>('#timeline-list [data-row-main][tabindex="0"]')?.focus(), 0);
     return () => window.clearTimeout(frame);
   }, [reading, overlayOpen]);
 
