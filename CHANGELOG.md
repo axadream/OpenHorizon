@@ -6,14 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Changed
 
-- The Arabic translation was removed. Hebrew (right-to-left) and Simplified Chinese were added.
 - Shared text now reads `Shared via OpenHorizon app | Article title` in the system share sheet, the in-app share sheet and "Copy link".
 - The "Chrome built-in AI" provider is now called "On this device" and chains three engines: the browser's built-in model, the optional on-device model, and the offline summarizer. Settings shows which one is in use and explains why when the browser has no built-in model.
 
 ### Added
 
+- Added Hebrew (right-to-left) and Simplified Chinese translations.
+- The app also checks for a new version when you return to it and when it comes back online, not only every hour. It still reloads only when you press Reload.
 - On-device AI for phones and other browsers: Settings → AI summaries → "Download and use" fetches SmolLM2-360M-Instruct once (about 270 MB, cached) and runs it in the browser with wllama (llama.cpp in WebAssembly) in a background worker. No WebGPU needed. No key or account. Off until you opt in. Licenses: wllama and llama.cpp are MIT, SmolLM2 is Apache-2.0.
 - If the on-device model cannot run (for example, the device is short of memory), summaries fall back to the offline result and say so.
 - Custom translations: export the English strings as JSON from Settings → Appearance, translate them, and import the file. The app switches to it at once; missing keys fall back to English, and the file can be removed again.
@@ -89,7 +92,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Folders, OPML import and export, offline reading and notifications.
 - Metallic dark interface.
 
-[Unreleased]: https://github.com/axadream/OpenHorizon/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/axadream/OpenHorizon/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/axadream/OpenHorizon/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/axadream/OpenHorizon/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/axadream/OpenHorizon/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/axadream/OpenHorizon/releases/tag/v0.1.0
